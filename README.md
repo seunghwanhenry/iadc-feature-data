@@ -2,7 +2,7 @@
 
 Code for *Imageless defect classification for semiconductor manufacturing from inspection tool feature data with selective SEM review* (Kim, Song & Baek; Scientific Reports, submission 4f0a4235).
 
-* `revision1/` — the revised analysis. Every number, table and data figure of the revised manuscript and its Supplementary Information is produced by these scripts from saved per-fold predictions.
+* `revision1/` — the revised analysis: the code and the aggregated results (`rev1_results/`) from which the performance tables and the data figures (Figs. 2 and 3; Supplementary Figs. S4, S7 and S12) are generated. The flow charts, the SEM images and Supplementary Fig. S5 (per-class counts, which need the defect-level data) were prepared separately. Repeating the model training requires the defect-level data.
 * `submission/` — the code of the original submission (random 70/30 defect-level splits, 30 variables including the wafer slot number, min–max scaling), kept for reference. The revision replaces it.
 
 ## Requirements
@@ -17,7 +17,7 @@ The inspection tool feature data (`SAMPLE_Total.csv`) are not distributed becaus
 3. `python code_rev1/run_rev1_nested.py` — nested calibration of the review thresholds: for each pair of wafer folds {a, b}, trains XGBoost, RF, the two cascades, the isolation forest and the two "other" models on the remaining three folds (seed 100 + 10a + b) and saves their confidences on folds a and b. The threshold of outer test fold k is then set from the inner validation folds j != k, scored by the model trained without j and k, so that no model trained on fold k contributes. About 20 min.
 4. `python code_rev1/aggregate_rev1.py` and `python code_rev1/aggregate_rev1_probs.py` — compute every table into `rev1_results/summary.json` and `rev1_results/summary_probs.json` (rarity weights are computed from the training folds of each test fold).
 5. `python code_rev1/figures_rev1.py` — draws the data figures into `rev1_figs/`.
-6. `IADC_TEMPLATES=templates python code_rev1/build_ms.py` — writes every number and table into the manuscript, supplementary and response templates (`manuscript_rev1/`) and logs each number it wrote. `code_rev1/resolve_refs.py` replaces the cross-references to the Supplementary Information by their numbers so that the submitted `main.tex` compiles on its own.
+6. `IADC_TEMPLATES=templates python code_rev1/build_ms.py` — fills the manuscript and supplementary templates in `templates/` with the numbers and tables from `rev1_results/` (output in `manuscript_rev1/`) and logs each number it wrote. `code_rev1/resolve_refs.py` replaces the cross-references to the Supplementary Information by their numbers so that the submitted `main.tex` compiles on its own.
 
 `rev1_results/summary.json` and `summary_probs.json` produced for the revised manuscript are included (aggregated metrics only; no defect-level data), so steps 5–6 run without the data.
 
@@ -27,7 +27,7 @@ The inspection tool feature data (`SAMPLE_Total.csv`) are not distributed becaus
 Variables var1-var29 correspond to raw columns Col3, Col4, Col5, Col6, Col9, Col11-Col18, Col20-Col22, Col26-Col28, Col46, Col49, Col51-Col54, Col56-Col59, in that order. `Col60` (var30 in the submission) is the wafer slot number; it is used only to reconstruct wafers and is not a classifier input.
 
 ## Citation
-Please cite the article and this archived code: Kim, B., Song, S. & Baek, J.-G. Code for: Imageless defect classification for semiconductor manufacturing from inspection tool feature data with selective SEM review. Zenodo, https://doi.org/10.5281/zenodo.25417720 (2026).
+Please cite the article and this archived code: Kim, B., Song, S. & Baek, J.-G. Code for: Imageless defect classification for semiconductor manufacturing from inspection tool feature data with selective SEM review. Zenodo, https://doi.org/10.5281/zenodo.25418754 (2026).
 
 ## License
 MIT

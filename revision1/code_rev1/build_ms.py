@@ -37,6 +37,10 @@ def OC(key, cfg='XGB', fmt=pc):
     """open-set curve (54 unseen classes present, nested thresholds): d093 = smallest nominal deferral at which the accuracy over
     all automatic decisions reaches 0.93; review093 / capture093 / acc093 = review rate, unseen capture and accuracy there"""
     return note(f'oc/{cfg}/{key}', fmt(RES['open_curve'][cfg][key]))
+def OCAT(key, d, cfg='XGB', fmt=pc):
+    """open-set curve value at nominal deferral d (same nested thresholds as Table 4)"""
+    oc = RES['open_curve'][cfg]; i = [round(x, 2) for x in oc['d']].index(round(d, 2))
+    return note(f'oc/{cfg}/{key}/{d}', fmt(oc[key][i]))
 def DATA(key, fmt=lambda v: f'{v:,}'): return note(f'data/{key}', fmt(RES['data'][key]))
 def PERM(i): return note(f'perm/{i}', RES['perm']['order'][i])
 def VIF(v): return note(f'vif/{v}', f'{RES["vif"][v]:.1f}')
@@ -163,6 +167,10 @@ def table_openset(cfg='XGB'):
                                  OS('wafer', cfg, q, d, 'acc_auto_all', f3), OS('wafer', cfg, q, d, 'acc_auto_seen', f3)])); continue
             out.append(_row([lab if (j == 1) else '', pc(d), OS('wafer', cfg, q, d, 'review'), OS('wafer', cfg, q, d, 'capture_unseen'),
                              OS('wafer', cfg, q, d, 'acc_auto_all', f3), OS('wafer', cfg, q, d, 'acc_auto_seen', f3)]))
+        if q == 0.0 and RES['open_curve'][cfg].get('d093') is not None:
+            # first nominal deferral (1-point grid) at which the unrounded mean accuracy over all automatic decisions reaches 0.93
+            d93 = RES['open_curve'][cfg]['d093']
+            out.append(_row(['', pc(d93) + '$^{a}$', OCAT('review', d93, cfg), OCAT('capture', d93, cfg), OCAT('acc_auto_all', d93, cfg, f3), OCAT('acc_auto_seen', d93, cfg, f3)]))
         out.append('\\addlinespace')
     if 'other' in RP and 'XGB-OTHER' in RP['other']:
         for j, d in enumerate([0.0, 0.05, 0.10, 0.15, 0.20]):
@@ -189,7 +197,9 @@ OVERHEAD = (0.0, 0.1, 0.2)
 def tfrac(r, o): return o + (1 - o) * r
 def table_cost(cfg='XGB'):
     os_ = RES['open_set']['wafer'][cfg]; ot = RP['other']['XGB-OTHER']; out = []
-    rates = [('Full SEM review (image-based ADC)', 1.0)] + [(f'Confidence, nominal {pc(d)}', os_[f'q0.0_d{d}']['review']) for d in [0.05, 0.10, 0.15, 0.20, 0.30]] \
+    oc = RES['open_curve'][cfg]
+    rates = [('Full SEM review (image-based ADC)', 1.0)] + [(f'Confidence, nominal {pc(d)}', os_[f'q0.0_d{d}']['review']) for d in [0.05, 0.10, 0.15, 0.20]] \
+            + [(f'Confidence, nominal {pc(oc["d093"])}$^{{a}}$', oc['review093'])] + [(f'Confidence, nominal {pc(0.30)}', os_['q0.0_d0.3']['review'])] \
             + [("``Other'' class only", ot['d0.0']['review']), ("``Other'' class + 5\\% confidence", ot['d0.05']['review'])]
     for lab, r in rates:
         k = f'cost/{lab}'

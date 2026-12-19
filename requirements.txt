@@ -1,5 +1,6 @@
 numpy
 pandas
+matplotlib
 scikit-learn==1.8.0
 imbalanced-learn==0.14.2
 xgboost==3.4.1

@@ -1,0 +1,141 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\renewcommand{\figurename}{Supplementary Figure}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\tablename}{Supplementary Table}
+\renewcommand{\thetable}{S\arabic{table}}
+%% MARKUP-SWITCH %%
+\begin{document}
+\begin{center}
+{\Large\bfseries Supplementary Information}\\[8pt]
+{\large Imageless defect classification for semiconductor manufacturing from inspection tool feature data with selective SEM review}\\[6pt]
+Beomcheol Kim, Seunghwan Song, Jun-Geol Baek
+\end{center}
+\vspace{1em}
+\begin{figure}[htbp]\centering\includegraphics[width=0.7\textwidth]{figs/fig2.png}
+\caption{Image-based automatic defect classification using a convolutional neural network on SEM images.}\label{sfig:cnn}\end{figure}
+
+\begin{figure}[htbp]\centering\includegraphics[width=0.6\textwidth]{figs/fig4.png}
+\caption{Two-step cascade classification (Silva et al., 2017): a monolithic classifier followed by a multiple classifier system for the rejected instances.}\label{sfig:twostep}\end{figure}
+
+\begin{figure}[htbp]\centering\includegraphics[width=0.55\textwidth]{figs/fig5.png}
+\caption{One-versus-all decomposition: one binary classifier per class, combined by voting.}\label{sfig:ova}\end{figure}
+
+\begin{figure}[htbp]\centering\includegraphics[width=\textwidth]{figs/figS4_vif.png}
+\caption{\rev{Variance inflation factors of the 29 inspection variables used as classifier input (wafer slot number removed); dashed lines at 5 and 10.}}\label{sfig:vif}\end{figure}
+
+\begin{figure}[htbp]\centering\includegraphics[width=0.6\textwidth]{figs/fig9.png}
+\caption{Number of defects per operator class (bars) and cumulative share (line); the 15 classes with more than 500 defects cover \rev{89\%} of the data.}\label{sfig:classes}\end{figure}
+
+\begin{figure}[htbp]\centering\includegraphics[width=0.62\textwidth]{figs/figS6_flow.png}
+\caption{\rev{Prediction-time flow of the imageless ADC framework with the three-step cascade. Every detected defect, including defects of the 54 classes that were not used for training, enters the classifier; no step uses the true label. A defect is classified automatically only if its confidence reaches the threshold $\tau_d$ and its isolation-forest score is not anomalous; otherwise it is sent to SEM review. The side exits apply to hard routing; with soft routing the class with the largest summed probability is assigned. This figure replaces the submitted version, in which classes 16--69 were ``rejected'' before classification.}}\label{sfig:flow}\end{figure}
+
+\begin{figure}[htbp]\centering\includegraphics[width=\textwidth]{figs/figS7_reliability.png}
+\caption{\rev{Reliability diagrams of the prediction confidence for known-class test defects under (\textbf{a}) wafer-grouped and (\textbf{b}) random defect-level cross-validation (out-of-fold predictions of all five folds, 15 equal-width bins; bins with fewer than 30 defects omitted). A well-calibrated confidence lies on the diagonal. ECE, expected calibration error.}}\label{sfig:rel}\end{figure}
+
+\clearpage
+\begin{table}[htbp]
+\caption{\rev{Effect of PCA (95\% of variance, {{NCOMP()}} components) on accuracy and minority-class F1 (wafer-grouped cross-validation, mean over folds).}}
+\label{stab:pca}
+\centering\small
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{Accuracy} & \multicolumn{2}{c}{Minority F1} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Model & 29 variables & PCA & 29 variables & PCA \\
+\midrule
+{{table_pca()}}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\caption{\rev{Number of defects of each class in the four inspection steps. Class 0 collects the 54 classes not used for training. Several classes occur almost exclusively in one step, so a held-out step contains classes that are rare or absent in the training steps.}}
+\label{stab:steps}
+\centering\footnotesize
+\begin{tabular}{lrrrr}
+\toprule
+Class & Step 0 & Step 1 & Step 2 & Step 3 \\
+\midrule
+{{chr(10).join(_row([str(c)] + [f"{RES['step_class'][s][c]:,}" for s in ['0','1','2','3']]) for c in range(16))}}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\caption{\rev{All principal configurations under the four data splits (accuracy and minority-class F1, mean $\pm$ SD over folds; known-class test defects).}}
+\label{stab:allsplits}
+\centering\footnotesize
+\resizebox{\textwidth}{!}{\begin{tabular}{lcccccccc}
+\toprule
+& \multicolumn{2}{c}{Random} & \multicolumn{2}{c}{Wafer-grouped} & \multicolumn{2}{c}{Lot-proxy-grouped} & \multicolumn{2}{c}{Leave-one-step-out} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+Model & Accuracy & Minority F1 & Accuracy & Minority F1 & Accuracy & Minority F1 & Accuracy & Minority F1 \\
+\midrule
+{{chr(10).join(_row([lab] + [x for sch in ['random','wafer','lot','step'] for x in (PM(sch,c,'acc'), PM(sch,c,'min_f1'))]) for lab, c in [('One-step random forest','OSSC-RF'),('One-step XGBoost','XGB'),('One-step LightGBM','LGBM'),('Cost-sensitive random forest','CS-RF'),('Cascade, no resampling (hard)','CASC-noRS'),('Cascade, no resampling (soft)','CASC-noRS-soft'),('TSCMC (hard)','TSCMC'),('TSCMC (soft)','TSCMC-soft')])}}
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\caption{\rev{Inspection step as an additional input (one-hot), wafer-grouped cross-validation (mean $\pm$ SD over folds).}}
+\label{stab:stepinput}
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+Model & Accuracy & Minority F1 & Real acc. \\
+\midrule
+{{chr(10).join(_row([lab, PM('wafer',c,'acc'), PM('wafer',c,'min_f1'), A('wafer',c,'real_acc')]) for lab, c in [('Random forest, 29 variables','OSSC-RF'),('Random forest, 29 variables + step','OSSC-RF-STEP'),('XGBoost, 29 variables','XGB'),('XGBoost, 29 variables + step','XGB-STEP')])}}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\caption{\rev{Selective review with unseen classes present for other models (confidence-only policy, wafer-grouped cross-validation, mean over folds; columns as in main Table 11).}}
+\label{stab:opensetall}
+\centering\footnotesize
+\begin{tabular}{llcccc}
+\toprule
+Model & Nominal deferral & Review rate & Captured & Accuracy (all) & Accuracy (known) \\
+\midrule
+{{chr(10).join(_row([lab if j == 0 else '', pc(d), OS('wafer',c,0.0,d,'review'), OS('wafer',c,0.0,d,'capture_unseen'), OS('wafer',c,0.0,d,'acc_auto_all',f3), OS('wafer',c,0.0,d,'acc_auto_seen',f3)]) for lab, c in [('One-step random forest','OSSC-RF'),('Cascade, no resampling','CASC-noRS'),('TSCMC (hard)','TSCMC'),('TSCMC (soft)','TSCMC-soft')] for j, d in enumerate([0.05, 0.10, 0.20]))}}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\caption{\rev{Share of the defects of each true category that are deferred to SEM review at a 10\% budget, global versus severity-weighted policies (weights from the manufacturer's ranking: bridge $>$ scratch $>$ ring-shaped particle $>$ void $>$ pattern bad $>$ false) (one-step XGBoost, wafer-grouped cross-validation, mean over folds).}}
+\label{stab:riskcat}
+\centering\small
+\begin{tabular}{lcccccc}
+\toprule
+Policy & False & Scratch & Bridge & Pattern bad & Void & Particle \\
+\midrule
+{{chr(10).join(_row([lab] + [note(f'riskcat/{pol}/{k}', pc(v)) for k, v in enumerate(RP['risk']['XGB']['deferred_share_by_true_category_d10'][pol])]) for lab, pol in [('Global confidence','global'),('Severity, linear in rank','sev'),('Severity, geometric in rank','sevexp'),('Severity (linear) $\\times$ rarity','sevrar')])}}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\caption{\rev{Global and severity-weighted deferral for the three-step cascade (TSCMC, soft-routing probabilities; columns as in main Table 12).}}
+\label{stab:risktscmc}
+\centering\footnotesize
+\resizebox{\textwidth}{!}{\begin{tabular}{lccccccc}
+\toprule
+Policy & Deferred & Accuracy & Real acc. & Minority F1 & High-severity missed & Bridge missed & Real to false \\
+\midrule
+{{table_risk('TSCMC')}}
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\end{document}

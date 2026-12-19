@@ -1,28 +1,32 @@
 # iadc-feature-data
 
-Code for the manuscript *Imageless defect classification for semiconductor manufacturing from inspection tool feature data with selective SEM review* (Kim, Song & Baek). Reproduces every number in the paper.
+Code for *Imageless defect classification for semiconductor manufacturing from inspection tool feature data with selective SEM review* (Kim, Song & Baek; Scientific Reports, submission 4f0a4235).
+
+* `revision1/` — the revised analysis. Every number, table and figure of the revised manuscript and its Supplementary Information is produced by these scripts from one set of saved out-of-fold predictions.
+* `submission/` — the code of the original submission (random 70/30 defect-level splits, 30 variables including the wafer slot number), kept for reference. The revision replaces it.
 
 ## Requirements
-Python 3.12. Install dependencies with
-```
-pip install -r requirements.txt
-```
+Python 3.13 and the packages in `requirements.txt` (`pip install -r requirements.txt`). Run the scripts one at a time: XGBoost and LightGBM both use OpenMP threads, and two runs in parallel on a small machine slow each other down sharply.
 
 ## Data
-Place the inspection tool feature data as `SAMPLE_Total.csv` in this folder. The data are not distributed (confidentiality agreement with the manufacturer); they are available from the corresponding author on reasonable request.
+The inspection tool feature data (`SAMPLE_Total.csv`) are not distributed because of a confidentiality agreement with the manufacturer; they are available from the corresponding author on reasonable request. Set `IADC_DATA=/path/to/SAMPLE_Total.csv`.
 
-## Steps
-1. `python prep.py` — cleans the 60 raw variables to 30, maps the 15 majority classes, reports VIF and PCA, writes `X30.npy`, `y.npy`, `feat_cols.json`.
-2. `python run_exp.py` — main experiment: 16 configurations x 5 stratified 70/30 splits (one-step RF/NN/OVA, XGBoost, LightGBM, cost-sensitive RF, SMOTE+RF, three-step cascade with/without resampling, two-step cascade; with and without PCA). Results are cached per model in `results.json`; re-run to resume. Optional `BUDGET=<seconds>` stops after a time budget.
-3. `python run_pass2.py` — hierarchical metrics (false/real, category, class), confidence-based selective SEM review curves, permutation importance -> `results2.json`.
-4. `python aggregate.py` — builds all tables (mean +/- SD) into `FINAL_RESULTS.md`.
+## Revision 1: steps (from `revision1/`; per-fold predictions are cached in `../.cache/rev1/`, and every step resumes where it stopped)
+1. `python code_rev1/run_rev1.py` — reconstructs wafers (slot number `Col60` + record order within each inspection step) and lot proxies; builds the fold assignments (wafer-grouped, lot-proxy-grouped, random, leave-one-step-out); trains every configuration on every fold (one-step RF/NN/OVA, XGBoost, LightGBM, cost-sensitive RF, SMOTE+RF, three-step cascades with hard and soft routing, two-step cascade, PCA variants, resampling variants, importance-ranked subsets, SelectFromModel, LDA, PLS, isolation forest, permutation importance) and saves the prediction and confidence of every test defect, including defects of the 54 classes not used for training. About 1.5 h on two CPU cores.
+2. `python code_rev1/run_rev1_probs.py` — re-fits XGBoost, RF and the two cascades on the wafer folds with the same seeds (it checks that the predictions are identical) and saves class and stage probabilities; trains the 16-class "other" model and the models with the inspection step as input.
+3. `python code_rev1/aggregate_rev1.py` and `python code_rev1/aggregate_rev1_probs.py` — compute every table into `rev1_results/summary.json` and `rev1_results/summary_probs.json`.
+4. `python code_rev1/figures_rev1.py` — draws the data figures into `rev1_figs/`.
+5. `IADC_TEMPLATES=templates python code_rev1/build_ms.py` — writes every number and table into the manuscript and supplementary templates (`manuscript_rev1/`) and logs each number it wrote.
 
-`results.json`, `results2.json` and `FINAL_RESULTS.md` produced for the manuscript are included.
+`rev1_results/summary.json` and `summary_probs.json` produced for the revised manuscript are included (aggregated metrics only; no defect-level data), so steps 4–5 run without the data.
 
 ## Class mapping (manuscript class <- operator code)
-1<-9 (false); 2<-45, 3<-75, 4<-70, 5<-65, 6<-77 (scratch); 7<-21, 8<-28, 9<-78, 10<-82, 11<-23 (bridge); 12<-104, 13<-74 (pattern bad); 14<-33 (void); 15<-22 (ring-shaped particle).
+1<-9 (false); 2<-45, 3<-75, 4<-70, 5<-65, 6<-77 (scratch); 7<-21, 8<-28, 9<-78, 10<-82, 11<-23 (bridge); 12<-104, 13<-74 (pattern bad); 14<-33 (void); 15<-22 (ring-shaped particle). All other codes form the 54 classes not used for training.
 
-Variables var1-var30 correspond to raw columns Col3, Col4, Col5, Col6, Col9, Col11-Col18, Col20-Col22, Col26-Col28, Col46, Col49, Col51-Col54, Col56-Col60, in that order.
+Variables var1-var29 correspond to raw columns Col3, Col4, Col5, Col6, Col9, Col11-Col18, Col20-Col22, Col26-Col28, Col46, Col49, Col51-Col54, Col56-Col59, in that order. `Col60` (var30 in the submission) is the wafer slot number; it is used only to reconstruct wafers and is not a classifier input.
+
+## Citation
+Please cite the article and this archived code: Kim, B., Song, S. & Baek, J.-G. Code for: Imageless defect classification for semiconductor manufacturing from inspection tool feature data with selective SEM review. Zenodo, https://doi.org/10.5281/zenodo.25414686 (2026).
 
 ## License
 MIT

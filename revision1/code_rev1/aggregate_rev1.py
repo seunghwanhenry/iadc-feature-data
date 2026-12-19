@@ -120,22 +120,41 @@ def nondeferred(scheme, name):
             d['real_share_deferred'] = float((yt[dfr] != 1).mean()) if k else float('nan')
             d['real_deferred_frac'] = float((yt[dfr] != 1).sum() / (yt != 1).sum())
             d['f1_c'] = F.tolist()
+            # class 6 in the automatically classified subset: true defects, predictions, correct (summed over folds below)
+            d['c6'] = [float((yt[keep] == 6).sum()), float((yp[keep] == 6).sum()), float(((yt[keep] == 6) & (yp[keep] == 6)).sum())]
             acc[dd].append(d)
-    return {str(dd): {k: np.nanmean([x[k] for x in v], 0).tolist() for k in v[0]} for dd, v in acc.items()}
+    res = {str(dd): {k: np.nanmean([x[k] for x in v], 0).tolist() for k in v[0]} for dd, v in acc.items()}
+    for dd, v in acc.items(): res[str(dd)]['c6_sum'] = np.sum([x['c6'] for x in v], 0).astype(int).tolist()
+    return res
 RES['nondeferred'] = {}
 for sch in ['wafer', 'random']:
     RES['nondeferred'][sch] = {nm: nondeferred(sch, nm) for nm in ['OSSC-RF', 'XGB', 'CASC-noRS', 'TSCMC', 'TSCMC-soft']}
 
 # ---------------------------------------------------------------- 4. open set: the 54 excluded classes in the test folds (R1-2, R2-6)
-def open_set(scheme, name, qiso=(0.0, 0.01, 0.05)):
+FW = meta['fold_wafer']
+def nested_cal(name, k):
+    """Known-class confidences (or isolation-forest scores) used to set the threshold of outer wafer fold k: pooled over the
+    inner validation folds j != k, each scored by the model trained without folds j and k (run_rev1_nested.py), so that no
+    model that saw fold k contributes."""
+    vals = []
+    for j in range(5):
+        if j == k: continue
+        z = np.load(os.path.join(C, f'nested__{min(j, k)}{max(j, k)}__conf.npz')); idx = z['idx'].astype(int)
+        vals.append(z[name].astype(float)[(FW[idx] == j) & (y15[idx] > 0)])
+    return np.concatenate(vals)
+
+def open_set(scheme, name, qiso=(0.0, 0.01, 0.05), calib='nested'):
     runs = load(scheme, name); iso = load(scheme, 'iforest', key='score')
     if runs is None or iso is None: return None
     out = []
     for k, (r, s) in enumerate(zip(runs, iso)):
         assert (r['idx'] == s['idx']).all()
-        others = [j for j in range(len(runs)) if j != k]
-        conf_o = np.concatenate([runs[j]['conf'][y15[runs[j]['idx']] > 0] for j in others])
-        iso_o = np.concatenate([iso[j]['score'][y15[iso[j]['idx']] > 0] for j in others])
+        if calib == 'nested':                      # thresholds independent of the outer test fold (main analysis)
+            conf_o, iso_o = nested_cal(name, k), nested_cal('iforest', k)
+        else:                                      # 'other_folds': out-of-fold predictions of the other folds (first revision draft)
+            others = [j for j in range(len(runs)) if j != k]
+            conf_o = np.concatenate([runs[j]['conf'][y15[runs[j]['idx']] > 0] for j in others])
+            iso_o = np.concatenate([iso[j]['score'][y15[iso[j]['idx']] > 0] for j in others])
         yt = y15[r['idx']]; un = yt == 0; corr = (r['pred'] == yt) & ~un
         row = dict(n=int(len(yt)), unseen_frac=float(un.mean()),
                    auroc_conf=float(roc_auc_score(un, -r['conf'])), auroc_iso=float(roc_auc_score(un, -s['score'])),
@@ -154,7 +173,9 @@ def open_set(scheme, name, qiso=(0.0, 0.01, 0.05)):
         if isinstance(out[0][key], dict): agg[key] = {m: float(np.mean([o[key][m] for o in out])) for m in out[0][key]}
         else: agg[key] = float(np.mean([o[key] for o in out]))
     return agg
-RES['open_set'] = {sch: {nm: open_set(sch, nm) for nm in ['OSSC-RF', 'XGB', 'CASC-noRS', 'TSCMC', 'TSCMC-soft']} for sch in NF}
+OSM = ['OSSC-RF', 'XGB', 'CASC-noRS', 'TSCMC', 'TSCMC-soft']
+RES['open_set'] = {'wafer': {nm: open_set('wafer', nm) for nm in OSM}}
+RES['open_set_prev'] = {'wafer': {nm: open_set('wafer', nm, calib='other_folds') for nm in OSM}}   # for the response letter only
 
 # (risk-weighted deferral is computed from full probabilities in aggregate_rev1_probs.py)
 cnt = np.bincount(y15[y15 > 0], minlength=16).astype(float)
@@ -197,16 +218,25 @@ for sch in ['wafer', 'random']:
 RES['open_curve'] = {}
 for nm in ['XGB']:
     runs = load('wafer', nm)
-    grid = np.round(np.arange(0, 0.31, 0.01), 2); rev, cap, accall = [], [], []
+    grid = np.round(np.arange(0, 0.41, 0.01), 2); rev, cap, accall, accseen = [], [], [], []
+    cal = [nested_cal(nm, k) for k in range(len(runs))]
     for dd in grid:
-        rr, cc, aa = [], [], []
+        rr, cc, aa, ss = [], [], [], []
         for k, r in enumerate(runs):
-            conf_o = np.concatenate([runs[j]['conf'][y15[runs[j]['idx']] > 0] for j in range(len(runs)) if j != k])
-            tc = np.quantile(conf_o, dd) if dd > 0 else -np.inf
+            tc = np.quantile(cal[k], dd) if dd > 0 else -np.inf
             yt = y15[r['idx']]; un = yt == 0; dfr = r['conf'] < tc; corr = (r['pred'] == yt) & ~un
-            rr.append(dfr.mean()); cc.append(dfr[un].mean()); aa.append(corr[~dfr].mean())
-        rev.append(float(np.mean(rr))); cap.append(float(np.mean(cc))); accall.append(float(np.mean(aa)))
-    RES['open_curve'][nm] = dict(d=grid.tolist(), review=rev, capture=cap, acc_auto_all=accall)
+            rr.append(dfr.mean()); cc.append(dfr[un].mean()); aa.append(corr[~dfr].mean()); ss.append(corr[~dfr & ~un].mean())
+        rev.append(float(np.mean(rr))); cap.append(float(np.mean(cc))); accall.append(float(np.mean(aa))); accseen.append(float(np.mean(ss)))
+    hit = [i for i, a in enumerate(accall) if a >= 0.93]
+    RES['open_curve'][nm] = dict(d=grid.tolist(), review=rev, capture=cap, acc_auto_all=accall, acc_auto_seen=accseen,
+                                 d093=float(grid[hit[0]]) if hit else None, review093=rev[hit[0]] if hit else None,
+                                 capture093=cap[hit[0]] if hit else None, acc093=accall[hit[0]] if hit else None)
+# inspection-step transfer: accuracy of predicting 'false' for every known-class defect of the held-out step
+RES['step_baseline'] = {}
+for k, r in enumerate(load('step', 'XGB')):
+    yt, yp, _ = seen_part(r); s = int(np.unique(step[r['idx']])[0])
+    RES['step_baseline'][str(s)] = dict(all_false=float((yt == 1).mean()), xgb=float((yt == yp).mean()), n=int(len(yt)))
+RES['step_baseline']['mean_all_false'] = float(np.mean([v['all_false'] for v in RES['step_baseline'].values()]))
 sizes = pd.Series(wafer).value_counts()
 wpl = pd.DataFrame({'lot': lot, 'wafer': wafer}).drop_duplicates().groupby('lot').size()   # wafers per lot proxy
 RES['data'] = dict(n=int(N), seen=int((y15 > 0).sum()), unseen=int((y15 == 0).sum()), n_wafers=int(wafer.max() + 1), n_lots=int(lot.max() + 1),

@@ -37,14 +37,15 @@ check_figure(fig, 'rev1_figs/fig_confusion.png', final_width_in=7.08, min_pt=7, 
 plt.close(fig)
 
 # ---------------------------------------------------------------- Fig. 7: selective review, known classes and open set
-# Shows: Fig. 7: (a) line plot, deferred % across, accuracy of automatic decisions up; XGBoost reaches 0.93 at 12% deferral (wafer) vs 10% (random), TSCMC+PCA 19%. (b) at nominal 10%, 13% reviewed, 40% of unseen-class defects captured.
+# Shows: Fig. 7: (a) line plot, deferred % across, accuracy of automatic decisions up; XGBoost reaches 0.93 at 12% deferral (wafer) vs 10% (random), TSCMC+PCA 19%. (b) at nominal 10%, 14% reviewed, 42% of unseen-class defects captured; all decisions reach 0.93 at nominal 21% (28% reviewed).
+# Changed: panel b thresholds from nested cross-validation; 0.93 point for all automatic decisions marked.
 # Methods: fig_selective.png
 # 1. Out-of-fold predictions of five-fold cross-validation; panel a uses known-class test defects only.
 # 2. Panel a: defects sorted by prediction confidence; the least confident fraction is deferred and accuracy is computed on the rest, then averaged over folds.
 # 3. Panel a compares wafer-grouped folds (solid) with random defect-level folds (dashed) and the PCA variant of the cascade.
-# 4. Panel b: all test defects including the 54 classes not used for training; the confidence threshold for each fold is the nominal-deferral quantile of known-class confidence in the other four folds.
-# 5. Panel b plots the share of all defects sent to review and the share of unseen-class defects captured; one-step XGBoost, wafer-grouped folds.
-# Changed: panel b legend in the upper left, above the curves.
+# 4. Panel b: all test defects including the 54 classes not used for training; the confidence threshold for each test fold is set by nested cross-validation (models trained without that fold score the known-class defects of the other folds).
+# 5. Panel b plots the share of all defects sent to review and the share of unseen-class defects captured; the vertical line marks where the accuracy over all automatic decisions first reaches 0.93; one-step XGBoost, wafer-grouped folds.
+# Changed: panel b uses nested-calibrated thresholds, extends to 40%, marks the 0.93 point for all decisions, and has headroom so the legend clears the curves.
 d = np.array(S['wafer']['XGB']['sel']) * 0 + np.round(np.arange(0, 0.51, 0.01), 2)
 fig, axs = plt.subplots(1, 2, figsize=(7.08, 2.9), gridspec_kw=dict(wspace=0.32))
 ax = axs[0]
@@ -63,7 +64,10 @@ ax = axs[1]; oc = RES['open_curve']['XGB']; dn = 100 * np.array(oc['d'])
 ax.plot(dn, 100 * np.array(oc['review']), color='C0', lw=1.4, label='All defects sent to review')
 ax.plot(dn, 100 * np.array(oc['capture']), color='C4', lw=1.4, ls='--', label='Unseen-class defects captured')
 ax.plot(dn, dn, color='#6B6B6B', lw=0.8, ls=(0, (1, 2)), label='Nominal deferral')
-ax.set_xlim(0, 30); ax.set_ylim(0, 100)
+if oc.get('d093') is not None:      # nominal deferral at which the accuracy over all automatic decisions first reaches 0.93
+    x93 = 100 * oc['d093']; ax.axvline(x93, color='black', lw=0.7, ls='-.')
+    ax.text(x93 + 0.6, 4, f'accuracy of all automatic\ndecisions reaches 0.93\n({100 * oc["review093"]:.0f}% reviewed)', fontsize=7, ha='left', va='bottom')
+ax.set_xlim(0, 40); ax.set_ylim(0, 112); ax.set_yticks(range(0, 101, 20))   # headroom keeps the legend off the curves
 ax.set_xlabel('Nominal deferral of known-class defects (%)'); ax.set_ylabel('Share (%)')
 ax.legend(loc='upper left', fontsize=7)
 panel_letter(ax, 'b', dx=-0.2, dy=1.03)

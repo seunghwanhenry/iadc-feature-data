@@ -4,6 +4,9 @@
 \usepackage{times}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{array}
+\usepackage{xr-hyper}
+\externaldocument[M-]{main}
 \usepackage{amsmath}
 \usepackage{xcolor}
 \usepackage{caption}
@@ -33,14 +36,39 @@ Beomcheol Kim, Seunghwan Song, Jun-Geol Baek
 \begin{figure}[htbp]\centering\includegraphics[width=\textwidth]{figs/figS4_vif.png}
 \caption{\rev{Variance inflation factors of the 29 inspection variables used as classifier input (wafer slot number removed); dashed lines at 5 and 10.}}\label{sfig:vif}\end{figure}
 
-\begin{figure}[htbp]\centering\includegraphics[width=0.6\textwidth]{figs/fig9.png}
-\caption{Number of defects per operator class (bars) and cumulative share (line); the 15 classes with more than 500 defects cover \rev{89\%} of the data.}\label{sfig:classes}\end{figure}
+\begin{figure}[htbp]\centering\includegraphics[width=0.8\textwidth]{figs/figS5_classes.png}
+\caption{\rev{Number of defects of each of the 69 operator classes, ranked by frequency (points, logarithmic axis), and cumulative share of all defects (line, right axis). Filled points, the 15 classes used for training ({{pc(RES['data']['seen']/RES['data']['n'],1)}} of the {{DATA('n')}} defects); open points, the 54 classes not used for training, three of which have more than 500 defects (dashed line).}}\label{sfig:classes}\end{figure}
 
 \begin{figure}[htbp]\centering\includegraphics[width=0.62\textwidth]{figs/figS6_flow.png}
 \caption{\rev{Prediction-time flow of the imageless ADC framework with the three-step cascade. Every detected defect, including defects of the 54 classes that were not used for training, enters the classifier; no step uses the true label. A defect is classified automatically only if its confidence reaches the threshold $\tau_d$ and its isolation-forest score is not anomalous; otherwise it is sent to SEM review. The side exits apply to hard routing; with soft routing the class with the largest summed probability is assigned. This figure replaces the submitted version, in which classes 16--69 were ``rejected'' before classification.}}\label{sfig:flow}\end{figure}
 
 \begin{figure}[htbp]\centering\includegraphics[width=\textwidth]{figs/figS7_reliability.png}
 \caption{\rev{Reliability diagrams of the prediction confidence for known-class test defects under (\textbf{a}) wafer-grouped and (\textbf{b}) random defect-level cross-validation (out-of-fold predictions of all five folds, 15 equal-width bins; bins with fewer than 30 defects omitted). A well-calibrated confidence lies on the diagonal. ECE, expected calibration error.}}\label{sfig:rel}\end{figure}
+
+\begin{figure}[htbp]\centering\includegraphics[width=0.7\textwidth]{figs/fig1.png}
+\caption{Manual defect classification in semiconductor manufacturing: defect inspection, SEM review and defect classification.}\label{fig:1}\end{figure}
+
+\begin{figure}[htbp]\centering\includegraphics[width=0.7\textwidth]{figs/fig3.png}
+\caption{SEM images that defeat image-based classification: (\textbf{A}) blurry image; (\textbf{B}) small defect image; (\textbf{C}) misaligned image.}\label{fig:3}\end{figure}
+
+\begin{figure}[htbp]\centering\includegraphics[width=0.8\textwidth]{figs/fig10.png}
+\caption{Representative SEM images of the 15 retained classes (used only to define shape categories).}\label{fig:10}\end{figure}
+
+\begin{figure}[htbp]\centering\includegraphics[width=0.8\textwidth]{figs/fig11_rare.png}
+\caption{Grouping of the 15 classes into six shape categories; category 0 collects the \rev{54 classes that are not used for training}.}\label{fig:11}\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{figs/fig_importance.png}
+\caption{\rev{Permutation importance (decrease in accuracy when a variable is shuffled) of the fifteen most important inspection variables for the one-step random forest; bars, mean over the five wafer-grouped test folds; error bars, SD over folds.}}
+\label{fig:importance}
+\end{figure}
+
+\begin{figure}[htbp]\centering\includegraphics[width=0.5\textwidth]{figs/fig7.png}
+\caption{Defect detection and feature extraction by the inspection tool: (\textbf{A}) row-by-row wafer scan; (\textbf{B}) comparison of neighbouring dies to obtain the difference mask; (\textbf{C}) defect wafer map and feature data stored in the database.}\label{fig:7}\end{figure}
+
+\begin{figure}[htbp]\centering\includegraphics[width=0.6\textwidth]{figs/fig12.png}
+\caption{Three-step cascade classifier: false/real screening, category assignment among real defects, and class assignment within each category.}\label{fig:12}\end{figure}
 
 \clearpage
 \begin{table}[htbp]
@@ -100,7 +128,7 @@ Model & Accuracy & Minority F1 & Real acc. \\
 \end{table}
 
 \begin{table}[htbp]
-\caption{\rev{Selective review with unseen classes present for other models (confidence-only policy, wafer-grouped cross-validation, mean over folds; columns as in main Table 11).}}
+\caption{\rev{Selective review with unseen classes present for other models (confidence-only policy, wafer-grouped cross-validation, mean over folds; columns as in Table~\ref{M-tab:openset} of the main text).}}
 \label{stab:opensetall}
 \centering\footnotesize
 \begin{tabular}{llcccc}
@@ -126,7 +154,7 @@ Policy & False & Scratch & Bridge & Pattern bad & Void & Particle \\
 \end{table}
 
 \begin{table}[htbp]
-\caption{\rev{Global and severity-weighted deferral for the three-step cascade (TSCMC, soft-routing probabilities; columns as in main Table 12).}}
+\caption{\rev{Global and severity-weighted deferral for the three-step cascade (TSCMC, soft-routing probabilities; columns as in Table~\ref{M-tab:risk} of the main text).}}
 \label{stab:risktscmc}
 \centering\footnotesize
 \resizebox{\textwidth}{!}{\begin{tabular}{lccccccc}
@@ -136,6 +164,142 @@ Policy & Deferred & Accuracy & Real acc. & Minority F1 & High-severity missed & 
 {{table_risk('TSCMC')}}
 \bottomrule
 \end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\caption{Representative automatic defect classification studies and the input data they require (references in the main text).}
+\label{tab:prior}
+\centering\small
+\begin{tabular}{p{4.2cm}p{3.0cm}p{4.6cm}p{2.6cm}}
+\toprule
+Study & Input data & Model & SEM image required \\
+\midrule
+Chou et al. (1997) & SEM images & Feature extraction + classifiers & Yes \\
+Kim et al. (2018) & SEM images & Faster R-CNN + ResNet & Yes \\
+Cheon et al. (2019) & SEM images & CNN + $k$-NN (unknown class) & Yes \\
+Esposito et al. (2019) & SEM images + CAD & Design-based ADC & Yes \\
+L\'opez de la Rosa et al. (2022) & SEM images & ResNet50 + augmentation & Yes \\
+G\'omez-Sirvent et al. (2022) & SEM images & Fisher vectors + visual vocabularies & Yes \\
+Ullah et al. (2024) & Chip images & Deep CNN, inverse feature matching & Yes (image) \\
+\textbf{This work} & \textbf{Inspection tool feature data (\rev{29} variables)} & Tree ensembles; three-step cascade & \textbf{\rev{Only for deferred defects}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\caption{Structure of the defect feature data (values illustrative).}
+\label{tab:data}
+\centering\small
+\begin{tabular}{cccccccc}
+\toprule
+Defect & var1 & var2 & var3 & $\cdots$ & var28 & var29 & Class \\
+\midrule
+1 & 0.329 & 1100 & 2 & $\cdots$ & 0 & 1 & 1 \\
+2 & 0.129 & 3000 & 1 & $\cdots$ & 1 & 0 & 2 \\
+$\vdots$ & $\vdots$ & $\vdots$ & $\vdots$ & $\ddots$ & $\vdots$ & $\vdots$ & $\vdots$ \\
+83,662 & 0.106 & 1500 & 4 & $\cdots$ & 1 & 1 & 68 \\
+83,663 & 0.075 & 4000 & 3 & $\cdots$ & 0 & 0 & 69 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\caption{\rev{Hierarchical evaluation of the same end-to-end predictions (wafer-grouped cross-validation, mean over folds). Real acc., class-level accuracy on real defects.}}
+\label{tab:hier}
+\centering\footnotesize
+\resizebox{\textwidth}{!}{\begin{tabular}{lccccccccc}
+\toprule
+& \multicolumn{5}{c}{False/real screening} & \multicolumn{2}{c}{Category level} & \multicolumn{2}{c}{Class level} \\
+\cmidrule(lr){2-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}
+Model & Accuracy & False prec. & False rec. & Real prec. & Real rec. & Accuracy & Macro F1 & Real acc. & Accuracy \\
+\midrule
+{{table_hier()}}
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\caption{\rev{Class-wise precision and F1-score (wafer-grouped cross-validation; out-of-fold predictions pooled over the five folds, so that $n$ is the number of defects of each class). RF, one-step random forest; XGB, one-step XGBoost; Casc., three-step cascade without resampling; TSCMC, cascade with SMOTE/RO (hard routing).}}
+\label{tab:classwise}
+\centering\footnotesize
+\resizebox{\textwidth}{!}{\begin{tabular}{ccrcccccccc}
+\toprule
+& & & \multicolumn{4}{c}{Precision} & \multicolumn{4}{c}{F1-score} \\
+\cmidrule(lr){4-7}\cmidrule(lr){8-11}
+Cat. & Class & $n$ & RF & XGB & Casc. & TSCMC & RF & XGB & Casc. & TSCMC \\
+\midrule
+{{table_classwise()}}
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\caption{\rev{Feature representations for the one-step random forest (wafer-grouped cross-validation, mean $\pm$ SD over folds). Importance ranking, selection and projections were fitted on the training folds only. $k$, number of variables or components.}}
+\label{tab:features}
+\centering\small
+\resizebox{\textwidth}{!}{\begin{tabular}{lcccc}
+\toprule
+Representation & $k$ & Accuracy & Minority F1 & Macro F1 \\
+\midrule
+{{table_features()}}
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\caption{\rev{Learners, imbalance remedies, cascade ablations and resampling variants on the 29 variables (wafer-grouped cross-validation, mean $\pm$ SD over all five folds; the last three columns are F1-scores of the three weakest classes). RF, random forest; NN, neural network; OVA, one-versus-all; RO, random oversampling.}}
+\label{tab:ablation}
+\centering\footnotesize
+\resizebox{\textwidth}{!}{\begin{tabular}{lccccccc}
+\toprule
+Configuration & Weighted precision & Weighted F1 & Accuracy & Minority F1 & F1, class 2 & F1, class 6 & F1, class 9 \\
+\midrule
+{{table_ablation()}}
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\caption{\rev{Routing rules for the cascades (wafer-grouped cross-validation, mean over folds). Leakage, share of the defects of a class assigned to class 1 (false).}}
+\label{tab:routing}
+\centering\footnotesize
+\resizebox{\textwidth}{!}{\begin{tabular}{llccccccc}
+\toprule
+& & & & & & \multicolumn{3}{c}{Leakage into class 1} \\
+\cmidrule(lr){7-9}
+Cascade & Routing & Accuracy & Minority F1 & False prec. & Real rec. & Class 14 & Class 9 & Class 12 \\
+\midrule
+{{table_routing()}}
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\caption{\rev{Accuracy of the automatically classified defects when the least confident fraction is deferred to SEM review (wafer-grouped cross-validation, mean over folds; test defects of the 15 retained classes). ``Deferral for 0.93'' is the smallest deferred fraction at which they reach the accuracy reported for image-based ADC.}}
+\label{tab:selective}
+\centering\footnotesize
+\resizebox{\textwidth}{!}{\begin{tabular}{lccccccc}
+\toprule
+Deferred to SEM & 0\% & 5\% & 10\% & 15\% & 20\% & 30\% & Deferral for 0.93 \\
+\midrule
+{{table_selective()}}
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\caption{\rev{SEM load and capacity under selective review, relative to full review (one-step XGBoost, wafer-grouped cross-validation). Review rate $r$, share of all inspected defects sent to SEM review, including defects of unseen classes (Table~\ref{M-tab:openset} of the main text). SEM time per wafer, $o+(1-o)\,r$ of the full-review time, where $o$ is the share of full-review SEM time per wafer spent on per-wafer overhead (loading, alignment, navigation); capacity gain, the factor by which the wafers served per SEM tool rise, $1/(o+(1-o)\,r)$. The number of SEM tools and the SEM investment for a given wafer throughput scale with the SEM time per wafer.}}
+\label{tab:cost}
+\centering\footnotesize
+\begin{tabular}{>{\raggedright\arraybackslash}p{4.4cm}*{7}{>{\centering\arraybackslash}p{1.25cm}}}
+\toprule
+& & \multicolumn{3}{c}{SEM time per wafer (\% of full review)} & \multicolumn{3}{c}{Capacity gain per SEM tool ($\times$)} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+Policy & Review rate $r$ & $o=0$ & $o=0.1$ & $o=0.2$ & $o=0$ & $o=0.1$ & $o=0.2$ \\
+\midrule
+{{table_cost('XGB')}}
+\bottomrule
+\end{tabular}
 \end{table}
 
 \end{document}

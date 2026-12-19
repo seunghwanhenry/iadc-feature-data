@@ -33,6 +33,10 @@ def RK(model, pol, d, met, fmt=f3): return note(f'risk/{model}/{pol}/{d}/{met}',
 def OT(model, key, met=None, fmt=pc):
     v = RP['other'][model][key] if met is None else RP['other'][model][key][met]
     return note(f'other/{model}/{key}/{met}', fmt(v))
+def OC(key, cfg='XGB', fmt=pc):
+    """open-set curve (54 unseen classes present, nested thresholds): d093 = smallest nominal deferral at which the accuracy over
+    all automatic decisions reaches 0.93; review093 / capture093 / acc093 = review rate, unseen capture and accuracy there"""
+    return note(f'oc/{cfg}/{key}', fmt(RES['open_curve'][cfg][key]))
 def DATA(key, fmt=lambda v: f'{v:,}'): return note(f'data/{key}', fmt(RES['data'][key]))
 def PERM(i): return note(f'perm/{i}', RES['perm']['order'][i])
 def VIF(v): return note(f'vif/{v}', f'{RES["vif"][v]:.1f}')

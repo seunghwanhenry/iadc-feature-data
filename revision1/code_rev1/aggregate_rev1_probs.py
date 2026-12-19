@@ -63,10 +63,16 @@ for name in ['TSCMC', 'CASC-noRS']:
 # from the manufacturer's ranking of yield impact: bridge > scratch > ring-shaped particle > void > pattern bad > false.
 SEV = np.array([0, 1, 5, 6, 2, 3, 4])            # linear in rank (1..6)
 SEVEXP = 2.0 ** (SEV - 1); SEVEXP[0] = 0         # geometric in rank (1, 2, 4, ..., 32): sensitivity variant
-cnt = np.bincount(y15[y15 > 0], minlength=16).astype(float)
-RAR = np.ones(16); RAR[1:] = 1 + np.log10(cnt[1] / cnt[1:])
-WT = {'sev': np.r_[0, SEV[CATOF[1:]]].astype(float), 'sevexp': np.r_[0, SEVEXP[CATOF[1:]]].astype(float),
-      'sevrar': np.r_[0, SEV[CATOF[1:]] * RAR[1:]].astype(float)}
+FW = meta['fold_wafer']
+def rarity(f):
+    """Rarity factor 1 + log10(n_1 / n_c) from the class counts of the training folds of wafer fold f only."""
+    cnt = np.bincount(y15[(FW != f) & (y15 > 0)], minlength=16).astype(float)
+    assert (cnt[1:] > 0).all()
+    r = np.ones(16); r[1:] = 1 + np.log10(cnt[1] / cnt[1:]); return r
+WT = {'sev': np.r_[0, SEV[CATOF[1:]]].astype(float), 'sevexp': np.r_[0, SEVEXP[CATOF[1:]]].astype(float)}
+def weights(pol, f):
+    if pol == 'sevrar': return np.r_[0, SEV[CATOF[1:]] * rarity(f)[1:]].astype(float)
+    return WT[pol]
 HIGH = [3, 2]                                     # the two most severe categories: bridge and scratch
 def probs(model, f):
     if model == 'XGB':
@@ -82,7 +88,7 @@ for model in ['XGB', 'TSCMC']:
         for pol in ['global', 'sev', 'sevexp', 'sevrar']:
             if pol == 'global': risk = 1 - P.max(1)
             else:
-                w = WT[pol][1:]; risk = (P * w).sum(1) - P[np.arange(n), yp - 1] * w[yp - 1]   # expected weight of the true class when the prediction is wrong
+                w = weights(pol, f)[1:]; risk = (P * w).sum(1) - P[np.arange(n), yp - 1] * w[yp - 1]   # expected weight of the true class when the prediction is wrong
             o = np.argsort(-risk, kind='stable')
             for dd in DREP:
                 k = int(np.floor(dd * n + 1e-9)); dfr = np.zeros(n, bool); dfr[o[:k]] = True; auto = ~dfr; err = auto & (yt != yp)
@@ -96,7 +102,8 @@ for model in ['XGB', 'TSCMC']:
                     byclass.setdefault(pol, []).append([float(dfr[CATOF[yt] == c].mean()) for c in range(1, 7)])
     R2['risk'][model] = dict(metrics={pol: {d: {m: float(np.mean([x[m] for x in v])) for m in v[0]} for d, v in dd_.items()} for pol, dd_ in res.items()},
                              deferred_share_by_true_category_d10={pol: np.mean(v, 0).tolist() for pol, v in byclass.items()})
-R2['weights'] = dict(severity_by_category=SEV.tolist(), severity_geometric=SEVEXP.tolist(), rarity_by_class=RAR.tolist(), high_severity_categories=HIGH)
+R2['weights'] = dict(severity_by_category=SEV.tolist(), severity_geometric=SEVEXP.tolist(),
+                     rarity_by_class_per_fold=[rarity(f).tolist() for f in range(5)], high_severity_categories=HIGH)
 
 # (c) explicit 'other' class trained on the 54 excluded classes
 R2['other'] = {}
@@ -108,7 +115,14 @@ for name in ['XGB-OTHER', 'RF-OTHER']:
         idx = runs[k]['idx'].astype(int); P = runs[k]['P'].astype(float); yt = y15[idx]; un = yt == 0
         pred = P.argmax(1) + 1; conf15 = P[:, :15].max(1) / np.clip(P[:, :15].sum(1), 1e-12, None)
         oth = pred == 16; pred15 = P[:, :15].argmax(1) + 1
-        conf_o = np.concatenate([(lambda Q: Q[:, :15].max(1) / np.clip(Q[:, :15].sum(1), 1e-12, None))(runs[j]['P'].astype(float))[(y15[runs[j]['idx']] > 0) & (runs[j]['P'].argmax(1) != 15)] for j in range(5) if j != k])
+        # threshold of outer fold k from the inner validation folds j != k, scored by models trained without folds j and k
+        cal = []
+        for j in range(5):
+            if j == k: continue
+            z = np.load(os.path.join(C, f'nested__{min(j, k)}{max(j, k)}__{name}__proba.npz')); ix = z['idx'].astype(int); Q = z['P'].astype(float)
+            sel = (FW[ix] == j) & (y15[ix] > 0) & (Q.argmax(1) != 15)
+            cal.append((Q[:, :15].max(1) / np.clip(Q[:, :15].sum(1), 1e-12, None))[sel])
+        conf_o = np.concatenate(cal)
         row = dict(seen_acc_all15=float((pred15[~un] == yt[~un]).mean()), other_recall=float(oth[un].mean()), other_on_seen=float(oth[~un].mean()))
         for dd in DREP:
             tc = np.quantile(conf_o, dd) if dd > 0 else -np.inf
